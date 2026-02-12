@@ -4,7 +4,7 @@
     {
       "type": 1,
       "content": {
-        "json": "# ⚡ Logic Apps Dashboard\n---\nMonitor workflow executions, track failures, and review performance across your Logic Apps estate."
+        "json": "# ⚡ Logic Apps Dashboard\n---\nMonitor workflow executions, track failures, and review performance across your Logic Apps estate.\n\n> ⚠️ **This workbook uses Application Insights v1 telemetry only.** It is not compatible with [Application Insights v2](https://techcommunity.microsoft.com/blog/integrationsonazureblog/application-insights-for-azure-logic-apps-standard---correlation-tracking-update/4132425)."
       },
       "customWidth": "100",
       "name": "text - header"
