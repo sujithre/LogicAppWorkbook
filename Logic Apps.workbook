@@ -1,0 +1,578 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# ⚡ Logic Apps Dashboard\n---\nMonitor workflow executions, track failures, and review performance across your Logic Apps estate."
+      },
+      "customWidth": "100",
+      "name": "text - header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{Subscriptions}"
+        ],
+        "parameters": [
+          {
+            "id": "8cac0985-2524-4a1a-b81b-49780a7b16d1",
+            "version": "KqlParameterItem/1.0",
+            "name": "Subscriptions",
+            "label": "Subscription",
+            "type": 6,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "includeAll": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            },
+            "value": "/subscriptions/52f772a0-06df-4852-8a72-bbb1eb1a1860"
+          },
+          {
+            "id": "ae5cd1a8-838b-4a67-bd59-30c680bd38ca",
+            "version": "KqlParameterItem/1.0",
+            "name": "LaName",
+            "label": "Logic App",
+            "type": 2,
+            "multiSelect": true,
+            "quote": "",
+            "delimiter": ",",
+            "query": "resources\r\n| where ['kind'] =='functionapp,workflowapp'\r\n| project name",
+            "crossComponentResources": [
+              "{Subscriptions}"
+            ],
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            },
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources",
+            "value": [
+              "value::all"
+            ]
+          },
+          {
+            "id": "d88ea351-e47a-4be8-9fdd-1e76937e5190",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time Range",
+            "type": 4,
+            "isRequired": true,
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 43200000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 172800000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2419200000
+                },
+                {
+                  "durationMs": 2592000000
+                },
+                {
+                  "durationMs": 5184000000
+                },
+                {
+                  "durationMs": 7776000000
+                }
+              ]
+            },
+            "value": {
+              "durationMs": 7776000000
+            }
+          }
+        ],
+        "style": "above",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources"
+      },
+      "name": "parameters - 1"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "crossComponentResources": [
+          "{Subscriptions}"
+        ],
+        "parameters": [
+          {
+            "id": "718af356-8905-4245-8df4-890c7d3c5bf3",
+            "version": "KqlParameterItem/1.0",
+            "name": "AppInsights",
+            "label": "Application Insights",
+            "type": 5,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "where type == 'microsoft.insights/components'\r\n| project value = id, label = name, selected = false, group = resourceGroup",
+            "crossComponentResources": [
+              "{Subscriptions}"
+            ],
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::1",
+                "value::all"
+              ],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            },
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources",
+            "value": [
+              "value::all"
+            ]
+          }
+        ],
+        "style": "above",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources"
+      },
+      "name": "parameters - 19"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "f78855ff-ea4c-4be1-8cec-3cb156c193b4",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "📊 Overview",
+            "subTarget": "logicapp",
+            "style": "link"
+          },
+          {
+            "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔴 Failures",
+            "subTarget": "failures",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "links - 3"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": 0,
+        "items": [
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "\r\nlet LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| summarize ['Total Runs'] = count(LogicApp)",
+              "size": 4,
+              "title": "Total Workflow Runs",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "leftContent": {
+                  "columnMatch": "Total Runs",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "blue"
+                  },
+                  "numberFormat": {
+                    "unit": 0,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "20",
+            "name": "query - Total Runs Tile"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| where WorkflowStatus == \"Succeeded\"\r\n| summarize ['Succeeded'] = count()",
+              "size": 4,
+              "title": "Succeeded",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "leftContent": {
+                  "columnMatch": "Succeeded",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "green"
+                  },
+                  "numberFormat": {
+                    "unit": 0,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "20",
+            "name": "query - Succeeded Tile"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| where WorkflowStatus == \"Failed\"\r\n| summarize ['Failed'] = count()",
+              "size": 4,
+              "title": "Failed",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "leftContent": {
+                  "columnMatch": "Failed",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "redBright"
+                  },
+                  "numberFormat": {
+                    "unit": 0,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "20",
+            "name": "query - Failed Tile"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| where WorkflowStatus == \"Cancelled\"\r\n| summarize ['Cancelled'] = count()",
+              "size": 4,
+              "title": "Cancelled",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "leftContent": {
+                  "columnMatch": "Cancelled",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "orange"
+                  },
+                  "numberFormat": {
+                    "unit": 0,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "20",
+            "name": "query - Cancelled Tile"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": ""
+            },
+            "customWidth": "100",
+            "name": "text - spacer1"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| summarize Count = count() by WorkflowStatus\r\n| render piechart",
+              "size": 2,
+              "title": "Execution Status Distribution",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Succeeded",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "Failed",
+                    "color": "redBright"
+                  },
+                  {
+                    "seriesName": "Cancelled",
+                    "color": "orange"
+                  }
+                ]
+              }
+            },
+            "customWidth": "40",
+            "name": "query - Status Distribution Pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| summarize Count = count() by bin(timestamp, 1d), WorkflowStatus\r\n| render timechart",
+              "size": 2,
+              "title": "Execution Trend Over Time",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "timechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Succeeded",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "Failed",
+                    "color": "redBright"
+                  },
+                  {
+                    "seriesName": "Cancelled",
+                    "color": "orange"
+                  }
+                ]
+              }
+            },
+            "customWidth": "60",
+            "name": "query - Execution Trend Timechart"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "logicapp"
+      },
+      "name": "group - Overview Tab"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": 0,
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "### 🔍 Failure Analysis\nDrill into workflow failures by name and review individual failed runs below."
+            },
+            "customWidth": "100",
+            "name": "text - Failures Header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend resource = parse_json(tostring(parse_json(tostring(customDimensions.prop__properties)).resource))\r\n| project timestamp\r\n   , LogicApp = tostring(cloud_RoleName)\r\n   , Workflow = tostring(resource.workflowName)\r\n   , WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where WorkflowStatus == \"Failed\"\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| summarize Count = count() by Workflow\r\n| sort by Count desc\r\n| render barchart",
+              "size": 2,
+              "title": "Failures by Workflow",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "barchart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Count",
+                    "color": "redBright"
+                  }
+                ]
+              }
+            },
+            "customWidth": "50",
+            "name": "query - Failures By Workflow Bar"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend LogicApp = tostring(cloud_RoleName)\r\n| extend WorkflowStatus = tostring(customDimensions.prop__status)\r\n| where WorkflowStatus == \"Failed\"\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| summarize Count = count() by bin(timestamp, 1d)\r\n| render timechart",
+              "size": 2,
+              "title": "Failure Trend Over Time",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "visualization": "timechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Count",
+                    "color": "redBright"
+                  }
+                ]
+              }
+            },
+            "customWidth": "50",
+            "name": "query - Failure Trend Timechart"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": ""
+            },
+            "customWidth": "100",
+            "name": "text - spacer2"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let LANameParameter = '{LaName}';\r\nlet hasFilter = LANameParameter != '';\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| extend resource = parse_json(tostring(parse_json(tostring(customDimensions.prop__properties)).resource))\r\n| project timestamp\r\n   , LogicApp = tostring(cloud_RoleName)\r\n   , Workflow = tostring(resource.workflowName)\r\n   , WorkflowRunId = tostring(customDimensions.prop__flowRunSequenceId)\r\n   , ClientTrackingId = tostring(customDimensions.prop__clientTrackingId)\r\n   , WorkflowStatus = customDimensions.prop__status\r\n| sort by timestamp desc\r\n| where not(hasFilter) or LogicApp in~(split(LANameParameter,','))\r\n| where WorkflowStatus == \"Failed\"",
+              "size": 0,
+              "title": "Failed Workflow Runs — Detail",
+              "noDataMessage": "✅ No failed workflow runs found in the selected time range.",
+              "timeContextFromParameter": "TimeRange",
+              "showExportToExcel": true,
+              "queryType": 0,
+              "resourceType": "microsoft.insights/components",
+              "crossComponentResources": [
+                "{AppInsights}"
+              ],
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "WorkflowStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Failed",
+                          "representation": "4",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "timestamp",
+                    "formatter": 6
+                  }
+                ],
+                "rowLimit": 500,
+                "filter": true,
+                "sortBy": [
+                  {
+                    "itemKey": "timestamp",
+                    "sortOrder": 2
+                  }
+                ]
+              },
+              "sortBy": [
+                {
+                  "itemKey": "timestamp",
+                  "sortOrder": 2
+                }
+              ]
+            },
+            "customWidth": "100",
+            "name": "query - Failed Runs Detail Grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "failures"
+      },
+      "name": "group - Failures Tab"
+    }
+  ],
+  "fallbackResourceIds": [
+    "Azure Monitor"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
